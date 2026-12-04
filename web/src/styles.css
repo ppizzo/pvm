@@ -167,7 +167,11 @@ p {
 .cards {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  gap: 14px;
+}
+
+.hero-card {
+  grid-column: span 2;
 }
 
 .card {
@@ -187,6 +191,49 @@ p {
   font-weight: 650;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 7px;
+}
+
+.card-head .card-title {
+  margin-bottom: 0;
+}
+
+.card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  border-radius: 6px;
+  color: var(--accent);
+  background: rgba(245, 165, 36, 0.12);
+}
+
+.card-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.card-icon.icon-blue {
+  color: var(--accent-2);
+  background: rgba(56, 189, 248, 0.12);
+}
+
+.card-icon.icon-red {
+  color: var(--danger);
+  background: rgba(248, 113, 113, 0.12);
+}
+
+.card-icon.icon-green {
+  color: var(--success);
+  background: rgba(52, 211, 153, 0.12);
 }
 
 .value-row {
@@ -258,6 +305,42 @@ p {
   color: var(--muted);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
+}
+
+.cards .card {
+  padding: 12px 14px;
+}
+
+.cards .card-title {
+  font-size: 10px;
+}
+
+.cards .value {
+  font-size: 22px;
+}
+
+.cards .value.hero {
+  font-size: 28px;
+}
+
+.cards .metric-row {
+  padding: 2px 0;
+}
+
+.cards .metric-label {
+  font-size: 11px;
+}
+
+.cards .metric-value {
+  font-size: 16px;
+}
+
+.cards .progress {
+  margin: 8px 0 4px;
+}
+
+.cards .caption {
+  font-size: 11px;
 }
 
 .cards.loading .value,
@@ -476,16 +559,16 @@ input[type="date"] {
     gap: 12px;
   }
 
-  .card {
-    padding: 14px;
+  .cards .card {
+    padding: 11px 12px;
   }
 
-  .value {
-    font-size: 24px;
+  .cards .value {
+    font-size: 21px;
   }
 
-  .value.hero {
-    font-size: 30px;
+  .cards .value.hero {
+    font-size: 26px;
   }
 
   .day-label {
