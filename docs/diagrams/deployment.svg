@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+  <title id="title">PVM 2.0 deployment topology</title>
+  <desc id="desc">Build an arm64 image on the Mac, load it on the Raspberry Pi, run one container with data and serial device volumes, and expose it through nginx over TLS.</desc>
+  <defs>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="translate(120 80) scale(560 420)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#34d399" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#34d399" stop-opacity="0"/>
+    </radialGradient>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7.5" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0 0 0 6 8 3Z" fill="#5b7196"/>
+    </marker>
+    <style>
+      text { font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif; }
+      .title { fill: #e6edf7; font-size: 30px; font-weight: 700; letter-spacing: -0.6px; }
+      .sub { fill: #93a4bd; font-size: 14px; }
+      .label { fill: #93a4bd; font-size: 10px; font-weight: 600; letter-spacing: 1.5px; }
+      .h { fill: #e6edf7; font-size: 15px; font-weight: 650; }
+      .h-lg { fill: #e6edf7; font-size: 17px; font-weight: 650; }
+      .body { fill: #b6c4d8; font-size: 11.5px; }
+      .small { fill: #93a4bd; font-size: 10.5px; }
+      .mono { fill: #b6c4d8; font-family: 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 10.5px; }
+      .green { fill: #34d399; }
+      .muted { fill: #6f829f; }
+      .card { fill: #111c2e; stroke: #1f2d45; stroke-width: 1; }
+      .inner { fill: #16233a; stroke: #253754; stroke-width: 1; }
+      .line { stroke: #4b6384; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+      .edge { stroke: #354965; stroke-width: 1; fill: none; }
+      .pill { fill: #111c2e; stroke: #2a3d5a; stroke-width: 1; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="720" rx="24" fill="#0b1220"/>
+  <rect width="1200" height="720" rx="24" fill="url(#glow)"/>
+
+  <g aria-hidden="true">
+    <circle cx="72" cy="58" r="10" fill="#34d399"/>
+    <g stroke="#34d399" stroke-width="2.2" stroke-linecap="round">
+      <path d="M72 37v8M72 71v8M51 58h8M85 58h8M57 43l6 6M81 67l6 6M87 43l-6 6M63 67l-6 6"/>
+    </g>
+  </g>
+  <text class="title" x="100" y="68">Deployment</text>
+  <text class="sub" x="100" y="94">Build on the Mac · run one arm64 container on the Pi · nginx keeps TLS</text>
+
+  <rect class="pill" x="946" y="38" width="190" height="34" rx="17"/>
+  <text class="small" x="1041" y="59" text-anchor="middle" letter-spacing="0.8">pvm.example.com</text>
+
+  <!-- Mac -->
+  <rect class="card" x="64" y="160" width="280" height="180" rx="14"/>
+  <text class="label" x="88" y="188">BUILD HOST</text>
+  <text class="h-lg" x="88" y="216">Mac · arm64</text>
+  <text class="body" x="88" y="242">docker buildx build</text>
+  <text class="mono" x="88" y="262">--platform linux/arm64</text>
+  <text class="body" x="88" y="288">Node web build + Python runtime</text>
+  <line x1="88" y1="306" x2="320" y2="306" stroke="#23334d"/>
+  <text class="green" x="88" y="326" font-size="10.5" font-weight="600">image pvm:2</text>
+
+  <!-- transfer -->
+  <path class="line" d="M344 250H456"/>
+  <text class="small" x="400" y="220" text-anchor="middle">docker save | gzip | ssh</text>
+  <text class="small" x="400" y="236" text-anchor="middle">gunzip | docker load</text>
+  <text class="muted" x="400" y="274" text-anchor="middle" font-size="9.5">one-time / upgrade</text>
+
+  <!-- Pi boundary -->
+  <rect x="470" y="120" width="470" height="470" rx="18" fill="#0d1728" stroke="#314666" stroke-width="1.2" stroke-dasharray="7 6"/>
+  <text class="label" x="494" y="150">RASPBERRY PI 3 · INVERTER HOST</text>
+  <text class="small" x="494" y="169">Docker · non-root user · no Python or git</text>
+
+  <!-- volume -->
+  <rect class="card" x="494" y="190" width="190" height="160" rx="12"/>
+  <text class="label" x="514" y="216">HOST VOLUME</text>
+  <text class="h" x="514" y="242">/data/pvm</text>
+  <text class="mono" x="514" y="268">pvm-v2.db</text>
+  <text class="mono" x="514" y="290">pvm.toml</text>
+  <text class="mono" x="514" y="312">rt.json</text>
+  <text class="small" x="514" y="336">old pvm-2024.db kept</text>
+
+  <!-- container -->
+  <rect class="card" x="704" y="190" width="210" height="260" rx="12"/>
+  <text class="label" x="724" y="216">CONTAINER</text>
+  <text class="h-lg" x="724" y="244">pvm:2</text>
+  <text class="body" x="724" y="270">uvicorn :8000</text>
+  <text class="body" x="724" y="292">one serial worker</text>
+  <text class="body" x="724" y="314">restart unless-stopped</text>
+  <text class="body" x="724" y="336">logs 10 MB × 3</text>
+  <line x1="724" y1="352" x2="894" y2="352" stroke="#23334d"/>
+  <text class="small" x="724" y="374">user 1000 · dialout group</text>
+  <rect class="pill" x="724" y="392" width="78" height="26" rx="13"/>
+  <text class="mono" x="763" y="409" text-anchor="middle" fill="#f5a524">82:8000</text>
+
+  <!-- device -->
+  <rect class="card" x="494" y="375" width="190" height="110" rx="12"/>
+  <text class="label" x="514" y="401">DEVICE</text>
+  <text class="h" x="514" y="427">/dev/ttyACM0</text>
+  <text class="body" x="514" y="450">by-id USB adapter</text>
+  <text class="small" x="514" y="470">USB replug tolerant</text>
+
+  <!-- legacy service -->
+  <rect class="card" x="704" y="465" width="210" height="95" rx="12"/>
+  <text class="label" x="724" y="491">LEGACY</text>
+  <text class="h" x="724" y="516">pvm.service</text>
+  <text class="body" x="724" y="538">stopped + disabled at cutover</text>
+
+  <!-- volume to container -->
+  <path class="line" d="M684 270H698"/>
+
+  <!-- device to container -->
+  <path class="line" d="M684 425H694V380H704"/>
+
+  <!-- Pi to nginx -->
+  <path class="line" d="M914 320H952"/>
+  <text class="small" x="932" y="310" text-anchor="middle">host :82</text>
+
+  <!-- nginx -->
+  <rect class="card" x="960" y="230" width="180" height="150" rx="14"/>
+  <text class="label" x="980" y="256">EDGE PROXY</text>
+  <text class="h-lg" x="980" y="282">nginx · edge host</text>
+  <text class="body" x="980" y="306">TLS termination</text>
+  <text class="mono" x="980" y="330">pvm.example.com</text>
+  <text class="mono" x="980" y="350">→ inverter-host:82</text>
+
+  <path class="line" d="M1050 380V424"/>
+  <text class="muted" x="1058" y="406" font-size="9.5">HTTPS</text>
+  <rect class="card" x="960" y="430" width="180" height="110" rx="14"/>
+  <text class="label" x="980" y="456">CLIENT</text>
+  <text class="h" x="980" y="482">Browser / phone</text>
+  <text class="mono" x="980" y="506">https://pvm.example.com</text>
+  <text class="small" x="980" y="526">desktop · mobile</text>
+
+  <!-- cutover gate -->
+  <rect class="card" x="64" y="380" width="280" height="210" rx="14"/>
+  <text class="label" x="88" y="408">CUTOVER GATE</text>
+  <text class="h" x="88" y="436" font-size="15">Verify before keeping it</text>
+  <circle cx="94" cy="461" r="2.8" fill="#34d399"/>
+  <text class="body" x="106" y="465">df -h / has ≥ 200 MB free</text>
+  <circle cx="94" cy="487" r="2.8" fill="#34d399"/>
+  <text class="body" x="106" y="491">/api/realtime state live, advancing</text>
+  <circle cx="94" cy="513" r="2.8" fill="#34d399"/>
+  <text class="body" x="106" y="517">/rt.json keeps the 12 legacy keys</text>
+  <circle cx="94" cy="539" r="2.8" fill="#34d399"/>
+  <text class="body" x="106" y="543">dashboard at 1440 px and 390 px</text>
+  <circle cx="94" cy="565" r="2.8" fill="#34d399"/>
+  <text class="body" x="106" y="569">old pvm.service disabled</text>
+
+  <path class="edge" d="M64 636H1136"/>
+  <text class="small" x="64" y="662">Build once; the Pi never needs Python, pip or a git checkout.</text>
+  <text class="small" x="64" y="684">Rollback: the old Taipy image and pvm-2024.db remain until 24 h of green checks.</text>
+  <text class="muted" x="1136" y="684" text-anchor="end" font-size="10">config: /data/pvm.toml</text>
+</svg>

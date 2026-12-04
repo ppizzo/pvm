@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+  <title id="title">PVM 2.0 system architecture</title>
+  <desc id="desc">Kaco inverter over RS485 into one Docker container with a serial worker, SQLite and FastAPI, behind nginx, serving a dashboard and the legacy rt.json consumer.</desc>
+  <defs>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="translate(110 70) scale(620 420)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f5a524" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#f5a524" stop-opacity="0"/>
+    </radialGradient>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7.5" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0 0 0 6 8 3Z" fill="#5b7196"/>
+    </marker>
+    <style>
+      text { font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif; }
+      .title { fill: #e6edf7; font-size: 30px; font-weight: 700; letter-spacing: -0.6px; }
+      .sub { fill: #93a4bd; font-size: 14px; }
+      .label { fill: #93a4bd; font-size: 10px; font-weight: 600; letter-spacing: 1.5px; }
+      .h { fill: #e6edf7; font-size: 15px; font-weight: 650; letter-spacing: -0.1px; }
+      .h-lg { fill: #e6edf7; font-size: 17px; font-weight: 650; }
+      .body { fill: #b6c4d8; font-size: 11.5px; }
+      .small { fill: #93a4bd; font-size: 10.5px; }
+      .mono { fill: #b6c4d8; font-family: 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 10.5px; }
+      .accent { fill: #f5a524; }
+      .blue { fill: #38bdf8; }
+      .green { fill: #34d399; }
+      .muted { fill: #6f829f; }
+      .card { fill: #111c2e; stroke: #1f2d45; stroke-width: 1; }
+      .inner { fill: #16233a; stroke: #253754; stroke-width: 1; }
+      .line { stroke: #4b6384; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+      .edge { stroke: #354965; stroke-width: 1; fill: none; }
+      .pill { fill: #111c2e; stroke: #2a3d5a; stroke-width: 1; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="720" rx="24" fill="#0b1220"/>
+  <rect width="1200" height="720" rx="24" fill="url(#glow)"/>
+
+  <g aria-hidden="true">
+    <circle cx="72" cy="58" r="10" fill="#f5a524"/>
+    <g stroke="#f5a524" stroke-width="2.2" stroke-linecap="round">
+      <path d="M72 37v8M72 71v8M51 58h8M85 58h8M57 43l6 6M81 67l6 6M87 43l-6 6M63 67l-6 6"/>
+    </g>
+  </g>
+  <text class="title" x="100" y="68">PVM 2.0</text>
+  <text class="sub" x="100" y="94">System architecture</text>
+
+  <rect class="pill" x="934" y="38" width="202" height="34" rx="17"/>
+  <text class="small" x="1035" y="59" text-anchor="middle" letter-spacing="0.8">RASPBERRY PI 3 · ARM64</text>
+
+  <!-- Inverter -->
+  <rect class="card" x="56" y="250" width="204" height="150" rx="14"/>
+  <text class="label" x="78" y="278">INVERTER</text>
+  <circle cx="84" cy="304" r="7" fill="none" stroke="#f5a524" stroke-width="1.8"/>
+  <g stroke="#f5a524" stroke-width="1.5" stroke-linecap="round">
+    <path d="M84 290v5M84 313v5M70 304h5M93 304h5"/>
+  </g>
+  <text class="h-lg" x="78" y="338">Kaco SP4600</text>
+  <text class="body" x="78" y="360">RS485 · 9600 8N1</text>
+  <text class="mono" x="78" y="380">#010 details · #013 totals</text>
+
+  <!-- Container boundary -->
+  <rect x="300" y="160" width="520" height="440" rx="18" fill="#0d1728" stroke="#314666" stroke-width="1.2" stroke-dasharray="7 6"/>
+  <text class="label" x="324" y="190">DOCKER CONTAINER</text>
+  <text class="h" x="324" y="212">pvm:2</text>
+  <text class="small" x="386" y="212">single uvicorn worker · one poller</text>
+
+  <!-- Serial worker -->
+  <rect class="card" x="328" y="230" width="200" height="150" rx="12"/>
+  <text class="label" x="348" y="255">SERIAL WORKER</text>
+  <text class="h" x="348" y="280">One polling thread</text>
+  <text class="body" x="348" y="304">owns /dev/ttyACM0</text>
+  <text class="body" x="348" y="324">10 s frames · 600 s totals</text>
+  <text class="body" x="348" y="344">reconnects and resyncs</text>
+  <text class="mono" x="348" y="364">atomic /data/rt.json</text>
+
+  <!-- Database -->
+  <rect class="card" x="572" y="230" width="216" height="150" rx="12"/>
+  <text class="label" x="592" y="255">STORAGE</text>
+  <text class="h" x="592" y="280">pvm-v2.db</text>
+  <g transform="translate(754 250)" fill="none" stroke="#38bdf8" stroke-width="1.4">
+    <ellipse cx="0" cy="0" rx="12" ry="4.5"/>
+    <path d="M-12 0v25c0 2.5 5.4 4.5 12 4.5s12-2 12-4.5V0"/>
+    <path d="M-12 8.3c0 2.5 5.4 4.5 12 4.5s12-2 12-4.5"/>
+    <path d="M-12 16.6c0 2.5 5.4 4.5 12 4.5s12-2 12-4.5"/>
+  </g>
+  <text class="mono" x="592" y="304">WAL · PK ts</text>
+  <text class="mono" x="592" y="324">10 s → 1 min → 5 min</text>
+  <text class="mono" x="592" y="344">daily summary forever</text>
+  <text class="green" x="592" y="364" font-size="10.5" font-weight="600">one writer connection</text>
+
+  <!-- API -->
+  <rect class="card" x="390" y="430" width="370" height="110" rx="12"/>
+  <text class="label" x="410" y="455">HTTP API</text>
+  <text class="h-lg" x="410" y="481">FastAPI · uvicorn :8000</text>
+  <text class="mono" x="410" y="504">/api/realtime · daily · monthly · yearly</text>
+  <text class="mono" x="410" y="524">/rt.json · static dashboard · /api/health</text>
+
+  <text class="mono" x="324" y="578">volumes   /data/pvm  ·  /dev</text>
+
+  <!-- Inverter to worker -->
+  <path class="line" d="M260 310H320"/>
+  <text class="small" x="293" y="300" text-anchor="middle">RS485</text>
+  <text class="muted" x="293" y="328" text-anchor="middle" font-size="9.5">/dev/ttyACM0</text>
+
+  <!-- Worker to database -->
+  <path class="line" d="M528 305H566"/>
+  <text class="muted" x="547" y="296" text-anchor="middle" font-size="9.5">INSERT</text>
+
+  <!-- Database to API -->
+  <path class="line" d="M680 380V424"/>
+  <text class="muted" x="690" y="405" font-size="9.5">read connections</text>
+
+  <!-- API to nginx -->
+  <path class="line" d="M760 482H820V260H864"/>
+
+  <!-- nginx -->
+  <rect class="card" x="870" y="200" width="270" height="120" rx="14"/>
+  <text class="label" x="890" y="226">EDGE PROXY</text>
+  <text class="h-lg" x="890" y="252">nginx · TLS edge</text>
+  <text class="body" x="890" y="277">TLS termination</text>
+  <text class="mono" x="890" y="298">dashboard.example.com → inverter:82</text>
+
+  <!-- clients -->
+  <path class="line" d="M935 320V404"/>
+  <path class="line" d="M1075 320V404"/>
+  <text class="muted" x="943" y="366" font-size="9.5">HTTPS</text>
+  <text class="muted" x="1083" y="366" font-size="9.5">HTTPS</text>
+
+  <rect class="card" x="870" y="410" width="130" height="120" rx="12"/>
+  <text class="label" x="886" y="434">CLIENT</text>
+  <text class="h" x="886" y="458">Browser</text>
+  <text class="body" x="886" y="480">phone / desktop</text>
+  <text class="mono" x="886" y="500">10 s polling</text>
+
+  <rect class="card" x="1010" y="410" width="130" height="120" rx="12"/>
+  <text class="label" x="1026" y="434">CONSUMER</text>
+  <text class="h" x="1026" y="458">Legacy app</text>
+  <text class="mono" x="1026" y="480">/rt.json</text>
+  <text class="body" x="1026" y="500">strings preserved</text>
+
+  <!-- footer -->
+  <path class="edge" d="M64 636H1136"/>
+  <circle cx="70" cy="662" r="3.5" fill="#f5a524"/>
+  <text class="small" x="82" y="666">One serial owner</text>
+  <circle cx="240" cy="662" r="3.5" fill="#38bdf8"/>
+  <text class="small" x="252" y="666">WAL · one writer, short-lived readers</text>
+  <circle cx="540" cy="662" r="3.5" fill="#34d399"/>
+  <text class="small" x="552" y="666">UTC epoch seconds · Europe/Rome boundaries</text>
+  <text class="muted" x="1136" y="666" text-anchor="end" font-size="10">no auth · read-only</text>
+</svg>
