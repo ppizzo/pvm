@@ -207,13 +207,13 @@ On the Pi, `/data/pvm/pvm.toml` comes from `deploy/config.pi.toml`; start the co
 For registry-based deploys, use the Compose file instead:
 
 ```sh
-cp deploy/docker-compose.pi.yml /data/pvm/
+cp deploy/docker-compose.yml /data/pvm/
 cp deploy/pvm.env.example /data/pvm/.env
 # edit PVM_IMAGE, PVM_UID, PVM_GID and DIALOUT_GID in /data/pvm/.env
 
 docker rm -f pvm 2>/dev/null || true
-docker compose --env-file /data/pvm/.env -f /data/pvm/docker-compose.pi.yml pull
-docker compose --env-file /data/pvm/.env -f /data/pvm/docker-compose.pi.yml up -d
+docker compose --env-file /data/pvm/.env -f /data/pvm/docker-compose.yml pull
+docker compose --env-file /data/pvm/.env -f /data/pvm/docker-compose.yml up -d
 ```
 
 The Compose file keeps the same port, volumes, device-cgroup rules, user mapping, restart policy, log rotation and healthcheck. Keep `/data/pvm/.env` out of git.
