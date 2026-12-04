@@ -348,9 +348,10 @@ def create_app(config: Config, start_worker: bool = True) -> FastAPI:
     def service_worker():
         return static_file("sw.js", "text/javascript; charset=utf-8", "no-cache")
 
+    @app.get("/apple-touch-icon-180.png", include_in_schema=False)
     @app.get("/apple-touch-icon.png", include_in_schema=False)
     def apple_touch_icon():
-        return static_file("apple-touch-icon.png", "image/png", _ICON_CACHE)
+        return static_file("apple-touch-icon-180.png", "image/png", _ICON_CACHE)
 
     @app.get("/icon-192.png", include_in_schema=False)
     def icon_192():
