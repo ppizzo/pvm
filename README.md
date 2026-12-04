@@ -204,6 +204,20 @@ docker save pvm:2 | gzip -1 | ssh inverter-host 'gunzip | docker load'
 
 On the Pi, `/data/pvm/pvm.toml` comes from `deploy/config.pi.toml`; start the container with `deploy/run-pvm.sh`. The script publishes port `82`, mounts `/data/pvm` and `/dev`, adds the `dialout` group and sets `--restart unless-stopped`.
 
+For registry-based deploys, use the Compose file instead:
+
+```sh
+cp deploy/docker-compose.pi.yml /data/pvm/
+cp deploy/pvm.env.example /data/pvm/.env
+# edit PVM_IMAGE, PVM_UID, PVM_GID and DIALOUT_GID in /data/pvm/.env
+
+docker rm -f pvm 2>/dev/null || true
+docker compose --env-file /data/pvm/.env -f /data/pvm/docker-compose.pi.yml pull
+docker compose --env-file /data/pvm/.env -f /data/pvm/docker-compose.pi.yml up -d
+```
+
+The Compose file keeps the same port, volumes, device-cgroup rules, user mapping, restart policy, log rotation and healthcheck. Keep `/data/pvm/.env` out of git.
+
 nginx terminates TLS for the public dashboard hostname and forwards to the inverter host on port 82. The old collector (`pvm.service`), old Taipy container, old database and old image are retained until the new stack has passed its cutover checks and 24 hours of operation.
 
 Do not run `git pull` or modify the old `/data/pvm` checkout on the Pi: rollback depends on it.

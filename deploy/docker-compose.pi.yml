@@ -1,0 +1,36 @@
+name: pvm
+
+services:
+  pvm:
+    image: ${PVM_IMAGE:-pvm:2}
+    container_name: pvm
+    restart: unless-stopped
+    user: "${PVM_UID:-1000}:${PVM_GID:-1000}"
+    ports:
+      - "82:8000"
+    volumes:
+      - /data/pvm:/data
+      - /dev:/dev
+    environment:
+      PVM_CONFIG: /data/pvm.toml
+    group_add:
+      - "${DIALOUT_GID:-20}"
+    device_cgroup_rules:
+      - "c 166:* rmw"
+      - "c 188:* rmw"
+    stop_grace_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s

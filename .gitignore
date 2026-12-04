@@ -17,3 +17,5 @@ rt-*.json
 __pycache__/
 .pytest_cache/
 import-tmp/
+
+.env

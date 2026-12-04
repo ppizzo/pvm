@@ -174,6 +174,7 @@ Do not run the full build or whole suite repeatedly while edits are still in fli
 - Pi config lives at `/data/pvm/pvm.toml`; data at `/data/pvm`; container port 8000 published as host 82.
 - Serial access uses the `/dev` mount plus device-cgroup rules and the `dialout` group. If that fails, fall back to an explicit `--device=/dev/ttyACM0` and restart after a stale USB reconnect.
 - Preserve `--restart unless-stopped`, log rotation (`max-size=10m`, `max-file=3`) and `--user 1000:1000`.
+- `deploy/docker-compose.pi.yml` is the registry-pull alternative. Keep its image configurable through `PVM_IMAGE`; never commit `.env` or hardcode a private registry, hostname or IP.
 - Cutover requires stopping/disabling `pvm.service` with sudo and removing the old Taipy container. Do not perform cutover or rollback unless the user explicitly authorizes it.
 - Keep the old image, old database and old checkout for rollback until 24 hours of green checks.
 
