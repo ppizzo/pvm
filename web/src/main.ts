@@ -42,6 +42,7 @@ const banner = byId("offline-banner");
 const statusPill = byId("status-pill");
 const statusState = byId("status-state");
 const statusDetail = byId("status-detail");
+const statusCardIcon = byId("status-card-icon");
 const dateInput = byId<HTMLInputElement>("date-input");
 const prevButton = byId<HTMLButtonElement>("prev-day");
 const nextButton = byId<HTMLButtonElement>("next-day");
@@ -143,6 +144,40 @@ function renderStatus(): void {
     : age;
 }
 
+function renderStatusCard(): void {
+  const realtime = state.realtime;
+  statusCardIcon.classList.remove("icon-green", "icon-red");
+  if (!realtime) {
+    setText("inverter-status", "—");
+    setText("inverter-status-detail", "Waiting for data…");
+    return;
+  }
+  if (!realtime.timestamp) {
+    setText("inverter-status", "—");
+    setText("inverter-status-detail", "No frame yet");
+    return;
+  }
+  const stateLabel =
+    realtime.state === "live"
+      ? "Live"
+      : realtime.state === "stale"
+        ? "Stale"
+        : "Offline";
+  const code =
+    realtime.status_code === null ? "" : `Code ${realtime.status_code} · `;
+  setText("inverter-status", realtime.status ?? "Unknown status");
+  setText("inverter-status-detail", `${code}${stateLabel}`);
+  if (realtime.status_kind === "ok") statusCardIcon.classList.add("icon-green");
+  if (realtime.status_kind === "error") statusCardIcon.classList.add("icon-red");
+}
+
+function renderStatusUnavailable(): void {
+  setText("inverter-status", "Connection lost");
+  setText("inverter-status-detail", "Retrying…");
+  statusCardIcon.classList.remove("icon-green");
+  statusCardIcon.classList.add("icon-red");
+}
+
 function renderRealtime(): void {
   const realtime = state.realtime;
   if (!realtime) return;
@@ -176,6 +211,7 @@ function renderRealtime(): void {
   );
 
   renderStatus();
+  renderStatusCard();
 }
 
 function summaryHtml(data: DailyResponse): string {
@@ -302,6 +338,7 @@ async function refreshRealtime(): Promise<void> {
     realtimeFailures += 1;
     realtimeOk = false;
     cards.classList.remove("loading");
+    renderStatusUnavailable();
     updateBanner();
   }
 }

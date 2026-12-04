@@ -170,10 +170,6 @@ p {
   gap: 14px;
 }
 
-.hero-card {
-  grid-column: span 2;
-}
-
 .card {
   min-width: 0;
   padding: 18px;
@@ -251,10 +247,6 @@ p {
   font-variant-numeric: tabular-nums;
 }
 
-.value.hero {
-  font-size: 32px;
-}
-
 .unit {
   color: var(--muted);
   font-size: 12px;
@@ -319,8 +311,14 @@ p {
   font-size: 22px;
 }
 
-.cards .value.hero {
-  font-size: 28px;
+.cards .value.status-value {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.status-card .caption {
+  margin-top: 6px;
 }
 
 .cards .metric-row {
@@ -565,10 +563,6 @@ input[type="date"] {
 
   .cards .value {
     font-size: 21px;
-  }
-
-  .cards .value.hero {
-    font-size: 26px;
   }
 
   .day-label {
