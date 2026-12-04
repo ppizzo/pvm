@@ -1,4 +1,4 @@
-"""HTTP API shapes, validation, legacy compatibility and headers."""
+"""HTTP API shapes, validation and headers."""
 
 from __future__ import annotations
 
@@ -14,20 +14,6 @@ from pvm.config import Config, PlantConfig, SerialConfig, StorageConfig, WebConf
 from pvm.storage import Storage
 
 ROME = ZoneInfo("Europe/Rome")
-KEYS = [
-    "timestamp",
-    "status",
-    "generator_voltage",
-    "generator_current",
-    "generator_power",
-    "grid_voltage",
-    "grid_current",
-    "delivered_power",
-    "device_temperature",
-    "daily_yeld",
-    "checksum",
-    "inverter_type",
-]
 
 
 def make_config(tmp_path, *, serial_enabled=False, dist_dir=None):
@@ -50,7 +36,6 @@ def make_config(tmp_path, *, serial_enabled=False, dist_dir=None):
         ),
         web=WebConfig(
             dist_dir=str(dist_dir or (tmp_path / "missing-dist")),
-            legacy_rt_json=str(tmp_path / "rt.json"),
         ),
         plant=PlantConfig(name="PVM", tz=ROME, inverter_type="SP4600"),
     )
@@ -250,34 +235,11 @@ def test_coverage_and_health(env):
     assert body["disk_free_bytes"] > 0
 
 
-def test_rt_json_exact_legacy_shape(env):
+def test_rt_json_endpoint_removed(env):
     client, *_ = env
     response = client.get("/rt.json")
-    assert response.status_code == 200
-    assert response.headers["content-type"] == "application/json; charset=utf-8"
-    assert response.headers["cache-control"] == "no-cache"
-    assert response.headers["access-control-allow-origin"] == "*"
-    payload = response.json()
-    assert list(payload) == KEYS
-    assert payload["status"] == "4"
-    assert payload["generator_voltage"] == "393.4"
-    assert payload["generator_current"] == "10.11"
-    assert payload["generator_power"] == "3978"
-    assert payload["grid_voltage"] == "242.6"
-    assert payload["grid_current"] == "15.74"
-    assert payload["delivered_power"] == "3819"
-    assert payload["device_temperature"] == "40"
-    assert payload["daily_yeld"] == "9716"
-    assert payload["checksum"] == "\ufffd"
-    assert payload["inverter_type"] == "SP4600"
-    assert all(isinstance(value, str) for value in payload.values())
-
-
-def test_rt_json_404_without_data(tmp_path):
-    config = make_config(tmp_path)
-    Storage(config.storage.db_path, ROME, maintenance_enabled=False).init()
-    with TestClient(create_app(config, start_worker=False)) as client:
-        assert client.get("/rt.json").status_code == 404
+    assert response.status_code == 404
+    assert "application/json" in response.headers["content-type"]
 
 
 def test_static_ui_missing_returns_503_but_api_works(env):

@@ -39,7 +39,6 @@ class StorageConfig:
 @dataclass(frozen=True)
 class WebConfig:
     dist_dir: str
-    legacy_rt_json: str | None
 
 
 @dataclass(frozen=True)
@@ -78,15 +77,6 @@ def _get_str(section: dict, section_name: str, key: str, path: str) -> str:
             f"{path}: {section_name}.{key} must be a non-empty string (got {value!r})"
         )
     return value
-
-
-def _get_optional_str(section: dict, section_name: str, key: str, path: str) -> str | None:
-    value = section.get(key)
-    if value is None:
-        return None
-    if not isinstance(value, str):
-        raise ValueError(f"{path}: {section_name}.{key} must be a string (got {value!r})")
-    return value or None
 
 
 def _get_int(section: dict, section_name: str, key: str, path: str) -> int:
@@ -187,7 +177,6 @@ def load_config(path: str | None = None) -> Config:
     )
     web = WebConfig(
         dist_dir=_get_str(web_section, "web", "dist_dir", path),
-        legacy_rt_json=_get_optional_str(web_section, "web", "legacy_rt_json", path),
     )
     plant = PlantConfig(
         name=_get_str(plant_section, "plant", "name", path),

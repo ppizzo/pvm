@@ -71,8 +71,7 @@
   <text class="h" x="514" y="242">/data/pvm</text>
   <text class="mono" x="514" y="268">pvm-v2.db</text>
   <text class="mono" x="514" y="290">pvm.toml</text>
-  <text class="mono" x="514" y="312">rt.json</text>
-  <text class="small" x="514" y="336">old pvm-2024.db kept</text>
+  <text class="small" x="514" y="312">old pvm-2024.db kept</text>
 
   <!-- container -->
   <rect class="card" x="704" y="190" width="210" height="260" rx="12"/>
@@ -135,7 +134,7 @@
   <circle cx="94" cy="487" r="2.8" fill="#34d399"/>
   <text class="body" x="106" y="491">/api/realtime state live, advancing</text>
   <circle cx="94" cy="513" r="2.8" fill="#34d399"/>
-  <text class="body" x="106" y="517">/rt.json keeps the 12 legacy keys</text>
+  <text class="body" x="106" y="517">/api/daily returns a selected day</text>
   <circle cx="94" cy="539" r="2.8" fill="#34d399"/>
   <text class="body" x="106" y="543">dashboard at 1440 px and 390 px</text>
   <circle cx="94" cy="565" r="2.8" fill="#34d399"/>

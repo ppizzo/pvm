@@ -16,7 +16,6 @@ maintenance_enabled = false
 
 [web]
 dist_dir = "/app/web/dist"
-legacy_rt_json = "/data/rt-smoke.json"
 
 [plant]
 name = "PVM"

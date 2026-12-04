@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
   <title id="title">PVM 2.0 system architecture</title>
-  <desc id="desc">Kaco inverter over RS485 into one Docker container with a serial worker, SQLite and FastAPI, behind nginx, serving a dashboard and the legacy rt.json consumer.</desc>
+  <desc id="desc">Kaco inverter over RS485 into one Docker container with a serial worker, SQLite and FastAPI, behind nginx, serving a dashboard and API clients.</desc>
   <defs>
     <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="translate(110 70) scale(620 420)" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#f5a524" stop-opacity="0.14"/>
@@ -70,7 +70,7 @@
   <text class="body" x="348" y="304">owns /dev/ttyACM0</text>
   <text class="body" x="348" y="324">10 s frames · 600 s totals</text>
   <text class="body" x="348" y="344">reconnects and resyncs</text>
-  <text class="mono" x="348" y="364">atomic /data/rt.json</text>
+  <text class="mono" x="348" y="364">counter reset guard</text>
 
   <!-- Database -->
   <rect class="card" x="572" y="230" width="216" height="150" rx="12"/>
@@ -92,7 +92,7 @@
   <text class="label" x="410" y="455">HTTP API</text>
   <text class="h-lg" x="410" y="481">FastAPI · uvicorn :8000</text>
   <text class="mono" x="410" y="504">/api/realtime · daily · monthly · yearly</text>
-  <text class="mono" x="410" y="524">/rt.json · static dashboard · /api/health</text>
+  <text class="mono" x="410" y="524">/api/health · static dashboard</text>
 
   <text class="mono" x="324" y="578">volumes   /data/pvm  ·  /dev</text>
 
@@ -120,22 +120,14 @@
   <text class="mono" x="890" y="298">dashboard.example.com → inverter:82</text>
 
   <!-- clients -->
-  <path class="line" d="M935 320V404"/>
-  <path class="line" d="M1075 320V404"/>
-  <text class="muted" x="943" y="366" font-size="9.5">HTTPS</text>
-  <text class="muted" x="1083" y="366" font-size="9.5">HTTPS</text>
+  <path class="line" d="M1005 320V404"/>
+  <text class="muted" x="1013" y="366" font-size="9.5">HTTPS</text>
 
-  <rect class="card" x="870" y="410" width="130" height="120" rx="12"/>
-  <text class="label" x="886" y="434">CLIENT</text>
-  <text class="h" x="886" y="458">Browser</text>
-  <text class="body" x="886" y="480">phone / desktop</text>
-  <text class="mono" x="886" y="500">10 s polling</text>
-
-  <rect class="card" x="1010" y="410" width="130" height="120" rx="12"/>
-  <text class="label" x="1026" y="434">CONSUMER</text>
-  <text class="h" x="1026" y="458">Legacy app</text>
-  <text class="mono" x="1026" y="480">/rt.json</text>
-  <text class="body" x="1026" y="500">strings preserved</text>
+  <rect class="card" x="870" y="410" width="270" height="120" rx="12"/>
+  <text class="label" x="890" y="434">CLIENT</text>
+  <text class="h" x="890" y="458">Browser · API client</text>
+  <text class="body" x="890" y="480">phone / desktop / scripts</text>
+  <text class="mono" x="890" y="500">/api/realtime · 10 s polling</text>
 
   <!-- footer -->
   <path class="edge" d="M64 636H1136"/>

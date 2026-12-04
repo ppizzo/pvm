@@ -62,7 +62,7 @@
   <text class="mono" x="88" y="312">energy_wh</text>
   <text class="small" x="220" y="312">effective daily counter (charts)</text>
   <text class="mono" x="88" y="338">raw_yield_wh</text>
-  <text class="small" x="220" y="338">inverter counter (legacy /rt.json)</text>
+  <text class="small" x="220" y="338">inverter counter (raw)</text>
   <text class="mono" x="88" y="364">resolution</text>
   <text class="small" x="220" y="364">10 · 60 · 300 seconds</text>
   <line x1="88" y1="384" x2="560" y2="384" stroke="#23334d"/>

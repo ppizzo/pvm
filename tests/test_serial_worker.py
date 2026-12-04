@@ -1,8 +1,7 @@
-"""Serial worker loop, frame reader, legacy JSON and the simulator."""
+"""Serial worker loop, frame reader and the simulator."""
 
 from __future__ import annotations
 
-import json
 import threading
 import time
 from dataclasses import replace
@@ -19,11 +18,9 @@ from pvm.protocol import (
     parse_totals,
 )
 from pvm.serial_worker import (
-    LEGACY_KEYS,
     RealtimeSnapshot,
     SerialWorker,
     get_snapshot,
-    legacy_payload,
     monitoring_active,
     read_frame,
     snapshot_from_row,
@@ -51,9 +48,7 @@ def make_config(tmp_path, *, details_delay=1):
             housekeeping_time=dtime(23, 0),
             maintenance_enabled=False,
         ),
-        web=WebConfig(
-            dist_dir="web/dist", legacy_rt_json=str(tmp_path / "rt.json")
-        ),
+        web=WebConfig(dist_dir="web/dist"),
         plant=PlantConfig(name="PVM", tz=ROME, inverter_type="SP4600"),
     )
 
@@ -109,7 +104,7 @@ def test_read_frame_honours_partial_chunks():
     assert len(serial.buffer) == DETAILS_LEN
 
 
-def test_worker_polls_stores_and_writes_legacy_json(storage, tmp_path):
+def test_worker_polls_and_stores(storage, tmp_path):
     details, totals = _simulated_frames()
     config = make_config(tmp_path)
     lock = threading.Lock()
@@ -144,11 +139,6 @@ def test_worker_polls_stores_and_writes_legacy_json(storage, tmp_path):
     latest = storage.latest()
     assert latest is not None
     assert latest["raw_yield_wh"] == snap.raw_yield_wh
-    payload = json.loads((tmp_path / "rt.json").read_text())
-    assert list(payload) == list(LEGACY_KEYS)
-    assert payload["status"] == "4"
-    assert payload["inverter_type"] == "SP4600"
-    assert all(isinstance(value, str) for value in payload.values())
 
 
 def test_worker_survives_missing_serial(storage, tmp_path):
@@ -199,40 +189,6 @@ def test_monitoring_window():
     assert monitoring_active(dtime(22), dtime(5), dtime(23))
     assert monitoring_active(dtime(22), dtime(5), dtime(1))
     assert not monitoring_active(dtime(22), dtime(5), dtime(12))
-
-
-def test_legacy_payload_is_exact():
-    ts = int(datetime(2026, 6, 15, 8, 46, 41, tzinfo=ROME).timestamp())
-    snapshot = RealtimeSnapshot(
-        ts=ts,
-        status_code=4,
-        pv_voltage_v=428.0,
-        pv_current_a=3.77,
-        pv_power_w=1616.0,
-        grid_voltage_v=225.9,
-        grid_current_a=6.87,
-        delivered_power_w=1552.0,
-        device_temperature_c=18.0,
-        raw_yield_wh=778.0,
-        checksum="\ufffd",
-        inverter_type="SP4600",
-    )
-    payload = legacy_payload(snapshot, ROME)
-    assert list(payload) == list(LEGACY_KEYS)
-    assert payload == {
-        "timestamp": "2026-06-15 08:46:41",
-        "status": "4",
-        "generator_voltage": "428.0",
-        "generator_current": "3.77",
-        "generator_power": "1616",
-        "grid_voltage": "225.9",
-        "grid_current": "6.87",
-        "delivered_power": "1552",
-        "device_temperature": "18",
-        "daily_yeld": "778",
-        "checksum": "\ufffd",
-        "inverter_type": "SP4600",
-    }
 
 
 def test_snapshot_from_row():

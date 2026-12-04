@@ -1,6 +1,6 @@
 # PVM 2.0 — PhotoVoltaic Monitor
 
-PVM monitors a **Kaco SP4600** grid-tied inverter over RS485 and publishes live and historical production data. It runs as a single container on a Raspberry Pi 3 and serves a responsive dark dashboard, a typed JSON API, and the legacy `/rt.json` feed.
+PVM monitors a **Kaco SP4600** grid-tied inverter over RS485 and publishes live and historical production data. It runs as a single container on a Raspberry Pi 3 and serves a responsive dark dashboard and a typed JSON API.
 
 The rebuild replaces the old two-thread pandas/Taipy application with:
 
@@ -8,12 +8,12 @@ The rebuild replaces the old two-thread pandas/Taipy application with:
 - an indexed SQLite database with tiered retention;
 - FastAPI with no ORM and no pandas;
 - a static vanilla TypeScript + Tailwind + Apache ECharts dashboard;
-- a byte-compatible `/rt.json` endpoint for the existing consumer.
+- a stable typed JSON API for the dashboard and external clients.
 
 Deployment: behind an existing nginx reverse proxy with TLS.
 
 <p align="center">
-  <img src="docs/diagrams/architecture.svg" alt="PVM system architecture: inverter, serial worker, SQLite, FastAPI, nginx, dashboard and legacy consumer" width="100%">
+  <img src="docs/diagrams/architecture.svg" alt="PVM system architecture: inverter, serial worker, SQLite, FastAPI, nginx, dashboard and API clients" width="100%">
 </p>
 
 ## Highlights
@@ -22,7 +22,7 @@ Deployment: behind an existing nginx reverse proxy with TLS.
 - **History** — selected-day power and cumulative energy, monthly daily-production bars, yearly monthly-production bars, with design-reference lines and date navigation.
 - **One serial owner** — reconnects after USB unplug/replug, resynchronises on garbage bytes, skips malformed frames, handles inverter counter resets and midnight rollover.
 - **Tiered storage** — 10 s samples for 90 days, 1-minute averages to 2 years, 5-minute averages beyond that, and one permanent `daily_summary` row per day.
-- **Legacy compatibility** — `GET /rt.json` preserves the original key names, key order, string-typed values, timestamp format and CORS header. `/api/*` is the new typed API.
+- **API-only interface** — `/api/*` returns typed numbers, ISO timestamps and explicit live/stale/offline state. The JSON API is the only client surface.
 - **Deterministic simulator** — a synthetic inverter on a PTY exercises the real pyserial path on a laptop.
 - **No external assets** — fonts, icons and charts are bundled; no CDNs, analytics or authentication.
 
@@ -44,7 +44,7 @@ server/pvm/
   protocol.py        Kaco #010 / #013 frame parsing and status labels
   energy.py          local-day boundaries and counter-reset tracker
   storage.py         schema, writes, queries, tiering, maintenance
-  serial_worker.py   single polling thread, reconnect, legacy rt.json
+  serial_worker.py   single polling thread, reconnect, snapshots
   api.py             FastAPI app, JSON endpoints, static UI
   simulator.py       synthetic inverter frames
 tools/
@@ -146,7 +146,7 @@ Configuration is TOML, loaded from `PVM_CONFIG` (default `/data/pvm.toml`). `PVM
 |---|---|
 | `[serial]` | `device`, `baudrate`, `details_delay`, `totals_delay`, `enabled`, `monitor_start`, `monitor_stop` |
 | `[storage]` | `db_path`, `raw_retention_days`, `minute_retention_days`, `housekeeping_time`, `maintenance_enabled` |
-| `[web]` | `dist_dir`, `legacy_rt_json` |
+| `[web]` | `dist_dir` |
 | `[plant]` | `name`, `timezone`, `inverter_type` |
 
 Use `config.toml.example` as the starting point. `deploy/config.pi.toml` is the production config; `deploy/config.local.toml` and `deploy/config.sim.toml` are for local runs.
@@ -161,10 +161,9 @@ Use `config.toml.example` as the starting point. `deploy/config.pi.toml` is the 
 | `GET /api/yearly?year=YYYY` | Twelve months with production and reference totals |
 | `GET /api/coverage` | First and last day present in `daily_summary` |
 | `GET /api/health` | Version, today, serial state, DB size/counts, free disk |
-| `GET /rt.json` | Legacy feed: 12 keys, string values, `application/json; charset=utf-8`, CORS `*` |
 | `GET /` | Static dashboard from `web/dist` |
 
-OpenAPI is available at `/api/openapi.json`. All API responses are `Cache-Control: no-store`; `/rt.json` is `no-cache`.
+OpenAPI is available at `/api/openapi.json`. All API responses are `Cache-Control: no-store`.
 
 ## Storage and retention
 
@@ -225,7 +224,7 @@ Do not run `git pull` or modify the old `/data/pvm` checkout on the Pi: rollback
 ## Compatibility notes
 
 - Protocol offsets in `documentation/fields` are load-bearing. Do not “fix” field widths or the checksum; the legacy checksum check was broken and is intentionally not performed.
-- `/rt.json` values stay strings. Consumers that need numbers should move to `/api/realtime`.
+- The JSON API is the only client interface. Do not read `pvm-v2.db` directly.
 - Unknown/malformed frames are logged, counted in `frames_invalid` and skipped; they do not stop the worker.
 - The site is intentionally read-only and unauthenticated, matching the previous deployment.
 

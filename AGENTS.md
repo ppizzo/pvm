@@ -15,7 +15,7 @@ Instructions for agents and contributors working on PVM 2.0.
 2. **Do not touch the old `/data/pvm` checkout or production data on the Pi.** Rollback depends on the old collector, old database and old image.
 3. **One serial owner.** Exactly one thread may open the serial port or write to the inverter. Do not add a second reader/writer, and do not share the writer connection across threads.
 4. **Preserve the legacy protocol.** Do not “fix” field widths, the one-character status slice or the checksum. The legacy checksum check is known broken; validating it would drop valid frames.
-5. **Preserve `/rt.json`.** Exact key names, key order, string-typed values, timestamp format, `Content-Type: application/json; charset=utf-8`, CORS `*` and `Cache-Control: no-cache`. Consumers needing numbers must use `/api/realtime`.
+5. **The JSON API is the only client contract.** `/api/*` returns typed numbers, ISO timestamps and explicit nulls. Do not add a file or database side channel for clients.
 6. **No pandas, no ORM.** Use stdlib `sqlite3` and plain Python structures.
 7. **No new runtime dependency** without a concrete need and a check that it fits the Pi’s 1 GB RAM / arm64 image.
 8. **No external requests from the UI.** Fonts, icons and charts are bundled; no CDNs, analytics, telemetry or localStorage.
@@ -25,7 +25,7 @@ Instructions for agents and contributors working on PVM 2.0.
 
 - Confirm the current branch before editing: `git branch --show-current`.
 - Keep `main` untouched. Create/continue a local topic branch (for example `pvm-2`).
-- Do not rewrite unrelated work or discard untracked data. Old DBs, logs, `www/rt.json`, `img/`, `test/` fixtures and `.taipy/` are user data.
+- Do not rewrite unrelated work or discard untracked data. Old DBs, logs, `img/`, `test/` fixtures and `.taipy/` are user data.
 - Commit only source, tests, configs, docs and the lockfile. Never commit `web/dist`, `web/node_modules`, `.venv`, `pvm*.db*`, logs, `pvm.toml`, `rt*.json` or `__pycache__`.
 - Use `commit.draft()` in the eval tooling for selective commits when available; otherwise `git add` only the files you changed.
 - Do not use `git add -A` in this repository.
@@ -37,7 +37,7 @@ server/pvm/config.py          frozen dataclasses, TOML/env validation, logging
 server/pvm/protocol.py        frame constants, parsers, STATUS_LABELS, status_kind
 server/pvm/energy.py          local_day, day_bounds_utc, DailyEnergyTracker
 server/pvm/storage.py         schema, inserts, queries, maintenance, imports
-server/pvm/serial_worker.py   polling thread, reconnect, legacy_payload, rt.json
+server/pvm/serial_worker.py   polling thread, reconnect, snapshots
 server/pvm/api.py             create_app, endpoints, static UI, lazy module app
 server/pvm/simulator.py       deterministic frame generator
 tools/import_legacy.py        tiered/idempotent legacy import
@@ -109,7 +109,7 @@ Do not run the full build or whole suite repeatedly while edits are still in fli
 - Store UTC epoch seconds in `measurements.ts`.
 - Use `local_day(ts, tz)` and `day_bounds_utc(day, tz)` for Europe/Rome boundaries. Never assume a day is 86,400 seconds; DST days are 23 or 25 hours.
 - `daily_summary.day` is `YYYY-MM-DD` in `Europe/Rome`.
-- API timestamps are ISO 8601 with the local offset; `/rt.json` timestamps are `YYYY-MM-DD HH:MM:SS` local.
+- API timestamps are ISO 8601 with the local offset.
 
 ### SQLite
 
@@ -129,8 +129,6 @@ Do not run the full build or whole suite repeatedly while edits are still in fli
 - Keep the read loop resilient: reconnect forever, resync on `\n*010` / `\n*013`, discard bytes before the header, honour the 2 s deadline, reset the input buffer on failure.
 - Malformed or missing frames increment `frames_invalid`, log, and are skipped. They must not stop polling.
 - Preserve the inverter counter reset guard (`DailyEnergyTracker`): raw counters can reset after a power cycle.
-- `legacy_payload()` is shared by the worker and API. Keep its insertion order and formatting exact.
-- `/rt.json` must be regenerated from the latest DB row after a restart, not only from memory. `legacy_rt_json` writes are `path + ".tmp"` → `os.replace`.
 - The worker does not decide live/stale/offline; the API does from the snapshot age and monitoring window.
 
 ### API
@@ -138,7 +136,7 @@ Do not run the full build or whole suite repeatedly while edits are still in fli
 - `create_app(config, start_worker=True)` is the only app factory. Tests use `start_worker=False`.
 - The module-level app is lazy so `import pvm.api` works without `/data/pvm.toml`; uvicorn’s first call must still validate config and fail fast.
 - Preserve response envelopes, rounding and null semantics exactly. See `tests/test_api.py`.
-- `/api/*` and `/rt.json` get CORS `*`. API responses are `no-store`; `/rt.json` is `no-cache`.
+- `/api/*` gets CORS `*` and `Cache-Control: no-store`.
 - Security headers (nosniff, SAMEORIGIN, CSP) are added by middleware. Do not loosen CSP to load external assets.
 - Static UI: `/` returns 503 text when `web/dist/index.html` is missing; API must keep working.
 - Missing/invalid query parameters: invalid dates/months/years return 400 with `{"detail": ...}`. Future dates return empty data, not errors.
@@ -185,7 +183,7 @@ A change is done only when the checks that cover it have run after the last edit
 - Backend: targeted tests, then `pytest -q` at the end.
 - Frontend: `npm run typecheck` and `npm run build`; for visible changes, open the page at 1440×900 and 390×844, check console errors and horizontal overflow.
 - Protocol/storage/worker: exact frame vectors and maintenance tier tests must stay green.
-- API: `/rt.json` key order/string types and `/api/*` null/rounding behavior must stay covered.
+- API: `/api/*` null, rounding and state behavior must stay covered.
 - Docker/image changes: arm64 build plus `python -c "import fastapi, serial, pvm.api"`.
 - Docs/diagrams: update alongside the code; keep SVGs self-contained and viewBox-scalable.
 
@@ -193,7 +191,7 @@ A change is done only when the checks that cover it have run after the last edit
 
 - **DST:** use zoneinfo boundaries; do not divide by 86400 to find tomorrow.
 - **Bucket alignment:** compacting a partial bucket replaces a full average and silently corrupts charts.
-- **Legacy JSON:** numbers instead of strings break the existing consumer.
+- **Direct DB reads:** clients must use `/api/*`; `pvm-v2.db` is not a public interface.
 - **Serial concurrency:** a second reader causes interleaved bytes, missing frames and fake checksum errors.
 - **Restart state:** recompute yesterday/today and restore `DailyEnergyTracker` from `daily_summary`; otherwise energy jumps backwards.
 - **Config import:** keep the module-level API app lazy; smoke tests import without `/data/pvm.toml`.

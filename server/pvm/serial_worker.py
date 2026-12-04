@@ -7,9 +7,7 @@ or a mutable snapshot.
 
 from __future__ import annotations
 
-import json
 import logging
-import os
 import threading
 import time
 from dataclasses import dataclass, replace
@@ -35,22 +33,6 @@ from .storage import Storage
 
 logger = logging.getLogger("pvm.serial")
 
-LEGACY_KEYS = (
-    "timestamp",
-    "status",
-    "generator_voltage",
-    "generator_current",
-    "generator_power",
-    "grid_voltage",
-    "grid_current",
-    "delivered_power",
-    "device_temperature",
-    "daily_yeld",
-    "checksum",
-    "inverter_type",
-)
-
-
 @dataclass
 class RealtimeSnapshot:
     ts: int | None = None
@@ -63,7 +45,6 @@ class RealtimeSnapshot:
     delivered_power_w: float | None = None
     device_temperature_c: float | None = None
     raw_yield_wh: float | None = None
-    checksum: str | None = None
     inverter_type: str | None = None
     effective_wh: float | None = None
     connected: bool = False
@@ -100,31 +81,6 @@ def monitoring_active(start: dtime, stop: dtime, now: dtime) -> bool:
         return start <= now < stop
     # Overnight window, e.g. 22:00 -> 05:00.
     return now >= start or now < stop
-
-
-def legacy_payload(snapshot: RealtimeSnapshot, tz=None) -> dict:
-    """The exact legacy /rt.json object, values stringified as before."""
-    if snapshot.ts is None:
-        raise ValueError("snapshot has no timestamp")
-    if tz is None:
-        from zoneinfo import ZoneInfo
-
-        tz = ZoneInfo("Europe/Rome")
-    timestamp = datetime.fromtimestamp(snapshot.ts, tz).strftime("%Y-%m-%d %H:%M:%S")
-    return {
-        "timestamp": timestamp,
-        "status": str(snapshot.status_code),
-        "generator_voltage": f"{snapshot.pv_voltage_v:.1f}",
-        "generator_current": f"{snapshot.pv_current_a:.2f}",
-        "generator_power": f"{snapshot.pv_power_w:.0f}",
-        "grid_voltage": f"{snapshot.grid_voltage_v:.1f}",
-        "grid_current": f"{snapshot.grid_current_a:.2f}",
-        "delivered_power": f"{snapshot.delivered_power_w:.0f}",
-        "device_temperature": f"{snapshot.device_temperature_c:.0f}",
-        "daily_yeld": f"{snapshot.raw_yield_wh:.0f}",
-        "checksum": snapshot.checksum or "\ufffd",
-        "inverter_type": snapshot.inverter_type or "SP4600",
-    }
 
 
 def read_frame(ser, header: bytes, length: int, deadline: float = 2.0) -> bytes | None:
@@ -184,7 +140,6 @@ class SerialWorker(threading.Thread):
         self.next_totals = 0.0
         self._last_housekeeping_day: date | None = None
         self._last_connect_log = 0.0
-        self._rt_error_logged = False
 
     # -- lifecycle -------------------------------------------------------
 
@@ -337,14 +292,11 @@ class SerialWorker(threading.Thread):
             self.snapshot.delivered_power_w = details.delivered_power_w
             self.snapshot.device_temperature_c = details.device_temperature_c
             self.snapshot.raw_yield_wh = details.raw_yield_wh
-            self.snapshot.checksum = details.checksum
             self.snapshot.inverter_type = details.inverter_type
             self.snapshot.effective_wh = effective
             self.snapshot.connected = True
             self.snapshot.last_error = None
             self.snapshot.frames_total += 1
-            current = replace(self.snapshot)
-        self.write_legacy_rt_json(current)
         logger.info(
             "frame %s status=%s pv=%.0fW grid=%.0fW energy=%.0fWh",
             ts,
@@ -378,20 +330,3 @@ class SerialWorker(threading.Thread):
             self.ser = None
         self._set_serial_state(False, None)
 
-    # -- legacy rt.json --------------------------------------------------
-
-    def write_legacy_rt_json(self, snapshot: RealtimeSnapshot) -> None:
-        path = self.config.web.legacy_rt_json
-        if not path:
-            return
-        try:
-            payload = legacy_payload(snapshot, self.config.plant.tz)
-            tmp = f"{path}.tmp"
-            with open(tmp, "w", encoding="utf-8") as handle:
-                json.dump(payload, handle)
-            os.replace(tmp, path)
-            self._rt_error_logged = False
-        except OSError as exc:
-            if not self._rt_error_logged:
-                logger.error("cannot write %s: %s", path, exc)
-                self._rt_error_logged = True

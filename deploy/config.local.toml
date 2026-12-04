@@ -16,7 +16,6 @@ maintenance_enabled = false
 
 [web]
 dist_dir = "web/dist"
-legacy_rt_json = "/tmp/rt-demo.json"
 
 [plant]
 name = "PVM"

@@ -1,4 +1,4 @@
-"""FastAPI application: typed JSON API, legacy /rt.json and static UI."""
+"""FastAPI application: typed JSON API and static UI."""
 
 from __future__ import annotations
 
@@ -22,7 +22,6 @@ from .serial_worker import (
     RealtimeSnapshot,
     SerialWorker,
     get_snapshot,
-    legacy_payload,
     monitoring_active,
     snapshot_from_row,
 )
@@ -93,11 +92,10 @@ def create_app(config: Config, start_worker: bool = True) -> FastAPI:
     async def headers(request: Request, call_next):
         response = await call_next(request)
         path = request.url.path
-        if path.startswith("/api/") or path == "/rt.json":
-            response.headers["Access-Control-Allow-Origin"] = "*"
         if path.startswith("/api/"):
+            response.headers["Access-Control-Allow-Origin"] = "*"
             response.headers["Cache-Control"] = "no-store"
-        elif path in ("/", "/rt.json"):
+        elif path == "/":
             response.headers["Cache-Control"] = "no-cache"
         elif path.startswith("/assets/"):
             response.headers["Cache-Control"] = (
@@ -311,21 +309,6 @@ def create_app(config: Config, start_worker: bool = True) -> FastAPI:
             "disk_free_bytes": disk_free,
         }
         return JSONResponse(body)
-
-    # -- legacy endpoint ----------------------------------------------
-
-    @app.get("/rt.json")
-    def legacy_rt_json():
-        snap = current_snapshot()
-        if snap.ts is None:
-            return JSONResponse({"detail": "no data yet"}, status_code=404)
-        return JSONResponse(
-            legacy_payload(snap, config.plant.tz),
-            headers={
-                "Cache-Control": "no-cache",
-                "Content-Type": "application/json; charset=utf-8",
-            },
-        )
 
     # -- static UI -----------------------------------------------------
 
