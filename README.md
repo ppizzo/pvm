@@ -53,6 +53,7 @@ tools/
   simulate_inverter.py  PTY wrapper around the simulator
 tests/               protocol, storage, API, importer and worker tests
 web/                 index.html, TypeScript sources, Vite/Tailwind config
+bin/pvm              Compose start/stop helper
 deploy/              Pi, local and simulator configs + run script
 docs/diagrams/       architecture, storage and deployment diagrams
 Dockerfile            Node build stage + Python runtime
@@ -201,25 +202,44 @@ docker buildx build --platform linux/arm64 -t pvm:2 --load .
 docker save pvm:2 | gzip -1 | ssh inverter-host 'gunzip | docker load'
 ```
 
-On the Pi, `/data/pvm/pvm.toml` comes from `deploy/config.pi.toml`; start the container with `deploy/run-pvm.sh`. The script publishes port `82`, mounts `/data/pvm` and `/dev`, adds the `dialout` group and sets `--restart unless-stopped`.
+On the Pi, keep the repository and data separate:
 
-For registry-based deploys, use the Compose file instead:
+- repository: `~/src/pvm`
+- data directory: `/data/pvm` (`pvm.toml`, `pvm-v2.db`, `.env`)
+
+For registry-based deploys:
 
 ```sh
-cp deploy/docker-compose.yml /data/pvm/
+cd ~/src/pvm
 cp deploy/pvm.env.example /data/pvm/.env
 # edit PVM_IMAGE, PVM_UID, PVM_GID and DIALOUT_GID in /data/pvm/.env
 
-docker rm -f pvm 2>/dev/null || true
-docker compose --env-file /data/pvm/.env -f /data/pvm/docker-compose.yml pull
-docker compose --env-file /data/pvm/.env -f /data/pvm/docker-compose.yml up -d
+docker compose --env-file /data/pvm/.env -f deploy/docker-compose.yml pull
+docker compose --env-file /data/pvm/.env -f deploy/docker-compose.yml up -d
 ```
 
-The Compose file keeps the same port, volumes, device-cgroup rules, user mapping, restart policy, log rotation and healthcheck. Keep `/data/pvm/.env` out of git.
+The Compose file keeps port `82`, volumes, device-cgroup rules, user mapping, restart policy, log rotation and healthcheck. Keep `/data/pvm/.env` out of git.
 
-nginx terminates TLS for the public dashboard hostname and forwards to the inverter host on port 82. The old collector (`pvm.service`), old Taipy container, old database and old image are retained until the new stack has passed its cutover checks and 24 hours of operation.
+### Start/stop helper
 
-Do not run `git pull` or modify the old `/data/pvm` checkout on the Pi: rollback depends on it.
+`bin/pvm` wraps the Compose commands. It **hardcodes the data/environment directory to `/data/pvm`**, matching the Compose volume and the Pi layout. If the data directory moves, update `DATA_DIR` in `bin/pvm` and the Compose volume together.
+
+```sh
+cd ~/src/pvm
+
+bin/pvm pull      # fetch/update the configured image
+bin/pvm start     # pull missing image and start
+bin/pvm status    # container state and health
+bin/pvm logs      # follow logs
+bin/pvm restart
+bin/pvm stop
+```
+
+`bin/pvm start` does not force an image update; run `bin/pvm pull` first when a new image tag has been pushed. `bin/pvm stop` keeps the container and its data.
+
+nginx terminates TLS for the public dashboard hostname and forwards to the inverter host on port 82. Keep `/data/pvm/pvm-v2.db` and the Mac-side source backups until the new stack has passed 24 hours of checks.
+
+Do not run Git commands inside `/data/pvm`; it is the data directory, not a checkout.
 
 ## Compatibility notes
 

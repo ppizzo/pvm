@@ -1,0 +1,99 @@
+#!/bin/sh
+set -eu
+
+# This stack lives on the Pi with its data and environment file in /data/pvm.
+# Change this single value if the deployment layout changes.
+DATA_DIR=/data/pvm
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+COMPOSE_FILE="$ROOT/deploy/docker-compose.yml"
+ENV_FILE="$DATA_DIR/.env"
+CONFIG_FILE="$DATA_DIR/pvm.toml"
+
+usage() {
+    cat >&2 <<EOF
+Usage: $(basename "$0") <command>
+
+Commands:
+  start    Pull missing image and start the stack
+  stop     Stop the container, keeping it and its data
+  restart  Restart the existing container
+  status   Show container state and health
+  logs     Follow the last 100 log lines
+  pull     Pull the configured image
+
+The data directory is hardcoded to $DATA_DIR.
+EOF
+}
+
+require_runtime() {
+    command -v docker >/dev/null 2>&1 || {
+        echo "docker not found" >&2
+        exit 1
+    }
+    docker compose version >/dev/null 2>&1 || {
+        echo "docker compose plugin not available" >&2
+        exit 1
+    }
+}
+
+require_files() {
+    [ -f "$COMPOSE_FILE" ] || {
+        echo "missing compose file: $COMPOSE_FILE" >&2
+        exit 1
+    }
+    [ -f "$ENV_FILE" ] || {
+        echo "missing environment file: $ENV_FILE" >&2
+        exit 1
+    }
+    [ -f "$CONFIG_FILE" ] || {
+        echo "missing config file: $CONFIG_FILE" >&2
+        exit 1
+    }
+}
+
+compose() {
+    docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$@"
+}
+
+command=${1:-}
+case "$command" in
+    start)
+        require_runtime
+        require_files
+        compose up -d
+        compose ps
+        ;;
+    stop)
+        require_runtime
+        require_files
+        compose stop
+        ;;
+    restart)
+        require_runtime
+        require_files
+        compose restart
+        ;;
+    status)
+        require_runtime
+        require_files
+        compose ps
+        ;;
+    logs)
+        require_runtime
+        require_files
+        compose logs --tail=100 -f
+        ;;
+    pull)
+        require_runtime
+        require_files
+        compose pull
+        ;;
+    help|-h|--help)
+        usage
+        ;;
+    *)
+        usage
+        exit 2
+        ;;
+esac

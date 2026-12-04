@@ -45,6 +45,7 @@ tools/make_demo_db.py         deterministic demo DB
 tools/simulate_inverter.py    PTY wrapper for the simulator
 tests/                         unit/API/importer tests; no real serial
 web/src/                       TypeScript dashboard sources
+bin/pvm                       Compose start/stop helper (data dir /data/pvm)
 deploy/                        Pi, local and simulator configs + run-pvm.sh
 docs/diagrams/                 SVG architecture/storage/deployment diagrams
 ```
@@ -173,6 +174,7 @@ Do not run the full build or whole suite repeatedly while edits are still in fli
 - Serial access uses the `/dev` mount plus device-cgroup rules and the `dialout` group. If that fails, fall back to an explicit `--device=/dev/ttyACM0` and restart after a stale USB reconnect.
 - Preserve `--restart unless-stopped`, log rotation (`max-size=10m`, `max-file=3`) and `--user 1000:1000`.
 - `deploy/docker-compose.yml` is the registry-pull alternative. Keep its image configurable through `PVM_IMAGE`; never commit `.env` or hardcode a private registry, hostname or IP.
+- `bin/pvm` wraps Compose and hardcodes the data/environment directory to `/data/pvm`. Keep that path in sync with the Compose volume and README if the layout changes.
 - Cutover requires stopping/disabling `pvm.service` with sudo and removing the old Taipy container. Do not perform cutover or rollback unless the user explicitly authorizes it.
 - Keep the old image, old database and old checkout for rollback until 24 hours of green checks.
 
