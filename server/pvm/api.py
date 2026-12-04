@@ -34,6 +34,9 @@ CSP = (
     "style-src 'self' 'unsafe-inline'; script-src 'self'"
 )
 
+# PWA icons are unversioned files; allow a short cache but keep them fresh.
+_ICON_CACHE = "public, max-age=86400"
+
 
 def _round(value, digits: int):
     return None if value is None else round(value, digits)
@@ -314,6 +317,14 @@ def create_app(config: Config, start_worker: bool = True) -> FastAPI:
 
     dist = config.web.dist_dir
 
+    def static_file(name: str, media_type: str, cache_control: str):
+        path = os.path.join(dist, name)
+        if not os.path.isfile(path):
+            return JSONResponse({"detail": "not found"}, status_code=404)
+        return FileResponse(
+            path, media_type=media_type, headers={"Cache-Control": cache_control}
+        )
+
     @app.get("/", include_in_schema=False)
     def index():
         path = os.path.join(dist, "index.html")
@@ -325,10 +336,33 @@ def create_app(config: Config, start_worker: bool = True) -> FastAPI:
 
     @app.get("/favicon.svg", include_in_schema=False)
     def favicon():
-        path = os.path.join(dist, "favicon.svg")
-        if not os.path.isfile(path):
-            return JSONResponse({"detail": "not found"}, status_code=404)
-        return FileResponse(path, media_type="image/svg+xml")
+        return static_file("favicon.svg", "image/svg+xml", "no-cache")
+
+    @app.get("/manifest.webmanifest", include_in_schema=False)
+    def manifest():
+        return static_file(
+            "manifest.webmanifest", "application/manifest+json", "no-cache"
+        )
+
+    @app.get("/sw.js", include_in_schema=False)
+    def service_worker():
+        return static_file("sw.js", "text/javascript; charset=utf-8", "no-cache")
+
+    @app.get("/apple-touch-icon.png", include_in_schema=False)
+    def apple_touch_icon():
+        return static_file("apple-touch-icon.png", "image/png", _ICON_CACHE)
+
+    @app.get("/icon-192.png", include_in_schema=False)
+    def icon_192():
+        return static_file("icon-192.png", "image/png", _ICON_CACHE)
+
+    @app.get("/icon-512.png", include_in_schema=False)
+    def icon_512():
+        return static_file("icon-512.png", "image/png", _ICON_CACHE)
+
+    @app.get("/icon-maskable-512.png", include_in_schema=False)
+    def icon_maskable_512():
+        return static_file("icon-maskable-512.png", "image/png", _ICON_CACHE)
 
     assets = os.path.join(dist, "assets")
     if os.path.isdir(assets):

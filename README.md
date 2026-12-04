@@ -19,6 +19,7 @@ Deployment: behind an existing nginx reverse proxy with TLS.
 ## Highlights
 
 - **Live dashboard** — delivered/generator power, daily and lifetime energy, grid and generator voltage/current, temperature, inverter status. Values update every 10 s without reloading the page.
+- **Installable** — the dashboard ships a web app manifest, icons and a service worker, so a phone or desktop browser can add it to the home screen as a standalone app.
 - **History** — selected-day power and cumulative energy, monthly daily-production bars, yearly monthly-production bars, with design-reference lines and date navigation.
 - **One serial owner** — reconnects after USB unplug/replug, resynchronises on garbage bytes, skips malformed frames, handles inverter counter resets and midnight rollover.
 - **Tiered storage** — 10 s samples for 90 days, 1-minute averages to 2 years, 5-minute averages beyond that, and one permanent `daily_summary` row per day.

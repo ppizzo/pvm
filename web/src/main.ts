@@ -438,3 +438,11 @@ async function bootstrap(): Promise<void> {
 }
 
 void bootstrap();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch((error) => {
+      console.warn("service worker registration failed", error);
+    });
+  });
+}
