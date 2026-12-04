@@ -7,3 +7,13 @@ nohup.out
 output
 pvm-rt.out
 .DS_Store
+.venv/
+web/node_modules/
+web/dist/
+pvm.toml
+pvm-v2.db*
+pvm-smoke.db*
+rt-*.json
+__pycache__/
+.pytest_cache/
+import-tmp/

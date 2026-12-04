@@ -1,0 +1,24 @@
+[serial]
+device = "/tmp/pvm-sim-tty"
+baudrate = 9600
+details_delay = 10
+totals_delay = 600
+enabled = true
+monitor_start = "00:00"
+monitor_stop = "23:59"
+
+[storage]
+db_path = "/tmp/pvm-sim.db"
+raw_retention_days = 90
+minute_retention_days = 730
+housekeeping_time = "23:00"
+maintenance_enabled = false
+
+[web]
+dist_dir = "web/dist"
+legacy_rt_json = "/tmp/rt-sim.json"
+
+[plant]
+name = "PVM"
+timezone = "Europe/Rome"
+inverter_type = "SP4600"

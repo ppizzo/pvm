@@ -1,0 +1,15 @@
+.git
+.venv
+web/node_modules
+web/dist
+**/__pycache__
+**/*.pyc
+.pytest_cache
+tests
+*.db
+*.db-*
+*.log
+*.xz
+output
+documentation
+.DS_Store

@@ -1,3 +1,3 @@
-serial
-taipy
-pandas
+fastapi==0.115.8
+uvicorn==0.34.0
+pyserial==3.5

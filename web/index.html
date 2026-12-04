@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b1220" />
+    <title>PVM — PhotoVoltaic Monitor</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <div id="app" class="page">
+      <div id="offline-banner" class="banner" role="status" aria-live="polite" hidden>
+        Connection lost — retrying
+      </div>
+
+      <header class="header">
+        <div class="brand">
+          <span class="brand-icon" id="brand-icon" aria-hidden="true"></span>
+          <div class="brand-text">
+            <h1>PVM</h1>
+            <p>Kaco SP4600 · PhotoVoltaic Monitor</p>
+          </div>
+        </div>
+        <div id="status-pill" class="status-pill offline" role="status" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="status-state">Connecting</span>
+          <span id="status-detail" class="status-detail">Waiting for data…</span>
+        </div>
+      </header>
+
+      <main>
+        <section id="live-cards" class="cards loading" aria-label="Live measurements">
+          <article class="card hero-card">
+            <h2 class="card-title">Delivered power</h2>
+            <div class="value-row">
+              <span class="value hero" id="delivered-power">—</span>
+              <span class="unit">W</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <h2 class="card-title">Generator power</h2>
+            <div class="value-row">
+              <span class="value" id="generator-power">—</span>
+              <span class="unit">W</span>
+            </div>
+          </article>
+
+          <article class="card energy-card">
+            <h2 class="card-title">Daily energy</h2>
+            <div class="value-row">
+              <span class="value" id="daily-energy">—</span>
+              <span class="unit">kWh</span>
+            </div>
+            <div class="progress" role="progressbar" aria-label="Daily energy against design" aria-valuemin="0" aria-valuemax="100" id="daily-energy-progress">
+              <div id="daily-energy-bar" class="progress-bar"></div>
+            </div>
+            <p id="daily-energy-caption" class="caption">—</p>
+          </article>
+
+          <article class="card">
+            <h2 class="card-title">Grid</h2>
+            <div class="metric-row">
+              <span class="metric-label">Voltage</span>
+              <span class="metric"><b class="metric-value" id="grid-voltage">—</b> <span class="unit">V</span></span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Current</span>
+              <span class="metric"><b class="metric-value" id="grid-current">—</b> <span class="unit">A</span></span>
+            </div>
+          </article>
+
+          <article class="card">
+            <h2 class="card-title">Generator</h2>
+            <div class="metric-row">
+              <span class="metric-label">Voltage</span>
+              <span class="metric"><b class="metric-value" id="generator-voltage">—</b> <span class="unit">V</span></span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Current</span>
+              <span class="metric"><b class="metric-value" id="generator-current">—</b> <span class="unit">A</span></span>
+            </div>
+          </article>
+
+          <article class="card">
+            <h2 class="card-title">Temperature</h2>
+            <div class="value-row">
+              <span class="value" id="temperature">—</span>
+              <span class="unit">°C</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <h2 class="card-title">Lifetime energy</h2>
+            <div class="value-row">
+              <span class="value" id="lifetime-energy">—</span>
+              <span class="unit">kWh</span>
+            </div>
+          </article>
+        </section>
+
+        <section class="charts-row" aria-label="Selected day">
+          <article class="card day-panel">
+            <div class="day-head">
+              <div>
+                <p class="eyebrow">Selected day</p>
+                <h2 id="day-label" class="day-label">—</h2>
+              </div>
+            </div>
+            <div class="day-nav">
+              <button id="prev-day" type="button" aria-label="Previous day"></button>
+              <input id="date-input" type="date" aria-label="Select date" />
+              <button id="next-day" type="button" aria-label="Next day"></button>
+              <button id="today-button" type="button" class="today-button">Today</button>
+            </div>
+            <p id="day-summary" class="summary">Loading…</p>
+          </article>
+
+          <article class="card chart-card">
+            <div class="chart-head">
+              <h2 id="daily-title">Power &amp; energy</h2>
+            </div>
+            <div class="chart-wrap">
+              <div id="daily-chart" class="chart" role="img" aria-label="Daily power, cumulative energy and design reference chart"></div>
+              <div id="daily-empty" class="chart-empty" hidden>No data for this period</div>
+            </div>
+          </article>
+        </section>
+
+        <section class="chart-pair">
+          <article class="card chart-card">
+            <div class="chart-head">
+              <h2 id="monthly-title">Daily production</h2>
+              <p id="monthly-caption" class="chart-caption"></p>
+            </div>
+            <div class="chart-wrap">
+              <div id="monthly-chart" class="chart" role="img" aria-label="Daily production and design reference for the selected month"></div>
+              <div id="monthly-empty" class="chart-empty" hidden>No data for this period</div>
+            </div>
+          </article>
+
+          <article class="card chart-card">
+            <div class="chart-head">
+              <h2 id="yearly-title">Monthly production</h2>
+              <p id="yearly-caption" class="chart-caption"></p>
+            </div>
+            <div class="chart-wrap">
+              <div id="yearly-chart" class="chart" role="img" aria-label="Monthly production and design reference for the selected year"></div>
+              <div id="yearly-empty" class="chart-empty" hidden>No data for this period</div>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
