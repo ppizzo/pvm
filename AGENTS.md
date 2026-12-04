@@ -46,7 +46,7 @@ tools/simulate_inverter.py    PTY wrapper for the simulator
 tests/                         unit/API/importer tests; no real serial
 web/src/                       TypeScript dashboard sources
 bin/pvm                       Compose start/stop helper (data dir /data/pvm)
-deploy/                        Pi, local and simulator configs + run-pvm.sh
+deploy/                        Pi, local and simulator configs
 docs/diagrams/                 SVG architecture/storage/deployment diagrams
 ```
 
