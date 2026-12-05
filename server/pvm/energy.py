@@ -32,12 +32,23 @@ class DailyEnergyTracker:
     day: date
     offset_wh: float = 0.0
     last_effective_wh: float = 0.0
+    last_raw_wh: float | None = None
+    rollover_from_wh: float | None = None
 
     def update(self, day: date, raw_wh: float) -> float:
         if day != self.day:
             self.day = day
             self.offset_wh = 0.0
             self.last_effective_wh = 0.0
+            # The inverter keeps reporting yesterday's counter until it rolls
+            # over at wake-up; that stale reading is not today's energy.
+            self.rollover_from_wh = self.last_raw_wh
+
+        if self.rollover_from_wh is not None:
+            if raw_wh > self.rollover_from_wh - RESET_THRESHOLD_WH:
+                self.last_raw_wh = raw_wh
+                return 0.0
+            self.rollover_from_wh = None
 
         effective = raw_wh + self.offset_wh
         if effective < self.last_effective_wh - RESET_THRESHOLD_WH:
@@ -47,4 +58,5 @@ class DailyEnergyTracker:
             effective = raw_wh + self.offset_wh
 
         self.last_effective_wh = max(self.last_effective_wh, effective)
+        self.last_raw_wh = raw_wh
         return self.last_effective_wh

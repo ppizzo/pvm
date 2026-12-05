@@ -5,7 +5,7 @@ from __future__ import annotations
 import threading
 import time
 from dataclasses import replace
-from datetime import datetime, time as dtime
+from datetime import datetime, time as dtime, timedelta
 from zoneinfo import ZoneInfo
 
 from pvm.config import Config, PlantConfig, SerialConfig, StorageConfig, WebConfig
@@ -139,6 +139,28 @@ def test_worker_polls_and_stores(storage, tmp_path):
     latest = storage.latest()
     assert latest is not None
     assert latest["raw_yield_wh"] == snap.raw_yield_wh
+
+
+def test_restore_tracker_marks_previous_day_counter_stale(
+    storage, tmp_path, make_details
+):
+    today = datetime.now(ROME).date()
+    yesterday = today - timedelta(days=1)
+    ts = int(datetime.combine(yesterday, dtime(12), tzinfo=ROME).timestamp())
+    conn = storage.writer()
+    try:
+        storage.insert_frame(conn, ts, make_details(raw_yield_wh=15543.0), 15543.0)
+    finally:
+        conn.close()
+
+    worker = SerialWorker(
+        make_config(tmp_path), storage, threading.Lock(), RealtimeSnapshot()
+    )
+    tracker = worker._restore_tracker(today)
+    assert tracker.last_raw_wh == 15543.0
+    assert tracker.update(today, 15543.0) == 0.0
+    assert tracker.update(today, 0.0) == 0.0
+    assert tracker.update(today, 60.0) == 60.0
 
 
 def test_worker_survives_missing_serial(storage, tmp_path):

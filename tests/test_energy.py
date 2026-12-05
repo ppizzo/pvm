@@ -42,6 +42,23 @@ def test_midnight_resets():
     assert tracker.update(next_day, 100) == 100
 
 
+def test_stale_counter_after_midnight_does_not_offset_the_day():
+    tracker = DailyEnergyTracker(DAY)
+    assert tracker.update(DAY, 15543) == 15543
+    next_day = date(2026, 6, 16)
+    # The inverter still reports yesterday's total on its first frame.
+    assert tracker.update(next_day, 15543) == 0
+    assert tracker.update(next_day, 0) == 0
+    assert tracker.update(next_day, 120) == 120
+
+
+def test_restored_tracker_ignores_previous_day_counter():
+    tracker = DailyEnergyTracker(DAY, last_raw_wh=15543, rollover_from_wh=15543)
+    assert tracker.update(DAY, 15543) == 0
+    assert tracker.update(DAY, 0) == 0
+    assert tracker.update(DAY, 30) == 30
+
+
 def test_small_dip_is_not_a_reset():
     tracker = DailyEnergyTracker(DAY)
     assert tracker.update(DAY, 1000) == 1000

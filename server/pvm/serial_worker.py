@@ -150,11 +150,7 @@ class SerialWorker(threading.Thread):
         today = datetime.now(self.config.plant.tz).date()
         self.storage.recompute_daily(today - timedelta(days=1))
         self.storage.recompute_daily(today)
-        summary = self.storage.day_summary(today)
-        self.tracker = DailyEnergyTracker(
-            today,
-            last_effective_wh=float(summary["energy_wh"]) if summary else 0.0,
-        )
+        self.tracker = self._restore_tracker(today)
         self.writer = self.storage.writer()
         next_tick = time.monotonic()
         self.next_totals = time.time()
@@ -199,6 +195,26 @@ class SerialWorker(threading.Thread):
                 self.writer.close()
                 self.writer = None
             logger.info("serial worker stopped")
+
+    def _restore_tracker(self, today: date) -> DailyEnergyTracker:
+        """Rebuild today's tracker from the stored summary and last counter.
+
+        The newest row may belong to a previous day; its raw counter is the
+        stale value the inverter keeps reporting until it rolls over.
+        """
+        summary = self.storage.day_summary(today)
+        latest = self.storage.latest()
+        known_raw: float | None = None
+        stale = False
+        if latest is not None and latest["raw_yield_wh"] is not None:
+            known_raw = float(latest["raw_yield_wh"])
+            stale = local_day(int(latest["ts"]), self.config.plant.tz) < today
+        return DailyEnergyTracker(
+            today,
+            last_effective_wh=float(summary["energy_wh"]) if summary else 0.0,
+            last_raw_wh=known_raw,
+            rollover_from_wh=known_raw if stale else None,
+        )
 
     # -- one poll --------------------------------------------------------
 
