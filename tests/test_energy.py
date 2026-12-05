@@ -59,6 +59,19 @@ def test_restored_tracker_ignores_previous_day_counter():
     assert tracker.update(DAY, 30) == 30
 
 
+def test_power_cycle_resumes_but_new_day_resets():
+    tracker = DailyEnergyTracker(DAY)
+    assert tracker.update(DAY, 1000) == 1000
+    # Inverter power cycle within the same day: resume from stored energy.
+    assert tracker.update(DAY, 0) == 1000
+    assert tracker.update(DAY, 50) == 1050
+    next_day = date(2026, 6, 16)
+    # New day: the stale previous counter is ignored, the day restarts at 0.
+    assert tracker.update(next_day, 50) == 0
+    assert tracker.update(next_day, 0) == 0
+    assert tracker.update(next_day, 30) == 30
+
+
 def test_small_dip_is_not_a_reset():
     tracker = DailyEnergyTracker(DAY)
     assert tracker.update(DAY, 1000) == 1000
