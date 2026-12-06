@@ -372,7 +372,11 @@ async function setDate(next: string, updateUrl = true): Promise<void> {
   yearlyTitle.textContent = `Monthly production — ${yearOf(next)}`;
   if (updateUrl) {
     const url = new URL(window.location.href);
-    url.searchParams.set("date", next);
+    if (next === state.today) {
+      url.searchParams.delete("date");
+    } else {
+      url.searchParams.set("date", next);
+    }
     history.replaceState(null, "", url);
   }
   await refreshCharts();
@@ -433,7 +437,7 @@ async function bootstrap(): Promise<void> {
   const requested = new URLSearchParams(window.location.search).get("date");
   const initial =
     requested && isIsoDate(requested) && requested <= today ? requested : today;
-  await setDate(initial, false);
+  await setDate(initial, requested !== null);
   scheduleRealtime(0);
 }
 
